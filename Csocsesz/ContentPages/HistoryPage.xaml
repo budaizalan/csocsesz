@@ -13,28 +13,34 @@
             HorizontalTextAlignment="Center"
             Grid.Row="0"
             />
-        <VerticalStackLayout Grid.Row="1" Spacing="8" Margin="0,0,0,0">
-            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
-                <Button x:Name="FilterAllButton" Text="ALL" Style="{StaticResource RegularButtonStyle}" HeightRequest="44" FontSize="16"
-                        Clicked="ModeFilterClicked" Grid.Column="0"/>
-                <Button x:Name="Filter1v1Button" Text="1 v 1" Style="{StaticResource RegularButtonStyle}" HeightRequest="44" FontSize="16"
-                        Clicked="ModeFilterClicked" Grid.Column="1"/>
-                <Button x:Name="Filter2v2Button" Text="2 v 2" Style="{StaticResource RegularButtonStyle}" HeightRequest="44" FontSize="16"
-                        Clicked="ModeFilterClicked" Grid.Column="2"/>
-            </Grid>
-            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
-                <Border StrokeThickness="0" BackgroundColor="{StaticResource DarkGray}" Padding="10,0" Grid.Column="0">
-                    <Picker x:Name="FilterPlayer1" Title="Anyone" ItemDisplayBinding="{Binding name}" TextColor="White" TitleColor="White"
-                            HorizontalTextAlignment="Center" SelectedIndexChanged="OnFilterChanged"/>
+        <Border Grid.Row="1" StrokeThickness="0" BackgroundColor="{StaticResource DarkGray}" Padding="12,10" Margin="0,0,0,10">
+            <VerticalStackLayout Spacing="6">
+                <!-- Segmented mode switch -->
+                <Border StrokeThickness="0" BackgroundColor="{StaticResource Gray}" Padding="0">
+                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="0">
+                        <Button x:Name="FilterAllButton" Text="ALL" FontSize="16" HeightRequest="42" CornerRadius="0" TextColor="White"
+                                FontFamily="CenturyGothicBold" Clicked="ModeFilterClicked" Grid.Column="0"/>
+                        <Button x:Name="Filter1v1Button" Text="1 v 1" FontSize="16" HeightRequest="42" CornerRadius="0" TextColor="White"
+                                FontFamily="CenturyGothicBold" Clicked="ModeFilterClicked" Grid.Column="1"/>
+                        <Button x:Name="Filter2v2Button" Text="2 v 2" FontSize="16" HeightRequest="42" CornerRadius="0" TextColor="White"
+                                FontFamily="CenturyGothicBold" Clicked="ModeFilterClicked" Grid.Column="2"/>
+                    </Grid>
                     <Border.StrokeShape><RoundRectangle CornerRadius="10"/></Border.StrokeShape>
                 </Border>
-                <Border StrokeThickness="0" BackgroundColor="{StaticResource DarkGray}" Padding="10,0" Grid.Column="1">
-                    <Picker x:Name="FilterPlayer2" Title="Anyone" ItemDisplayBinding="{Binding name}" TextColor="White" TitleColor="White"
-                            HorizontalTextAlignment="Center" SelectedIndexChanged="OnFilterChanged"/>
-                    <Border.StrokeShape><RoundRectangle CornerRadius="10"/></Border.StrokeShape>
-                </Border>
-            </Grid>
-        </VerticalStackLayout>
+                <!-- Players that must be in the match (any side); 2v2 shows four pickers -->
+                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="16">
+                    <Picker x:Name="FilterPlayer1" Title="Anyone" ItemDisplayBinding="{Binding name}" TextColor="White" TitleColor="Gray"
+                            HorizontalTextAlignment="Center" SelectedIndexChanged="OnFilterChanged" Grid.Row="0" Grid.Column="0"/>
+                    <Picker x:Name="FilterPlayer2" Title="Anyone" ItemDisplayBinding="{Binding name}" TextColor="White" TitleColor="Gray"
+                            HorizontalTextAlignment="Center" SelectedIndexChanged="OnFilterChanged" Grid.Row="0" Grid.Column="1"/>
+                    <Picker x:Name="FilterPlayer3" Title="Anyone" ItemDisplayBinding="{Binding name}" TextColor="White" TitleColor="Gray"
+                            HorizontalTextAlignment="Center" SelectedIndexChanged="OnFilterChanged" Grid.Row="1" Grid.Column="0"/>
+                    <Picker x:Name="FilterPlayer4" Title="Anyone" ItemDisplayBinding="{Binding name}" TextColor="White" TitleColor="Gray"
+                            HorizontalTextAlignment="Center" SelectedIndexChanged="OnFilterChanged" Grid.Row="1" Grid.Column="1"/>
+                </Grid>
+            </VerticalStackLayout>
+            <Border.StrokeShape><RoundRectangle CornerRadius="12"/></Border.StrokeShape>
+        </Border>
         <Border
             StrokeThickness="0"
             BackgroundColor="{StaticResource DarkGray}"

@@ -69,7 +69,7 @@ public partial class HistoryPage : ContentPage
     {
         var items = new[] { Anyone }.Concat(DataStore.Players).ToList();
         settingUp = true;
-        foreach (var picker in new[] { FilterPlayer1, FilterPlayer2 })
+        foreach (var picker in new[] { FilterPlayer1, FilterPlayer2, FilterPlayer3, FilterPlayer4 })
         {
             string? keep = (picker.SelectedItem as Player)?.id;
             picker.ItemsSource = items;
@@ -91,11 +91,15 @@ public partial class HistoryPage : ContentPage
     }
     private void Refresh()
     {
-        FilterAllButton.BackgroundColor = modeFilter == null ? DataStore.red : DataStore.gray;
-        Filter1v1Button.BackgroundColor = modeFilter == Mode.OneVsOne ? DataStore.red : DataStore.gray;
-        Filter2v2Button.BackgroundColor = modeFilter == Mode.TwoVsTwo ? DataStore.red : DataStore.gray;
-        var wanted = new[] { FilterPlayer1, FilterPlayer2 }
-            .Select(p => (p.SelectedItem as Player)?.id).Where(id => !string.IsNullOrEmpty(id)).ToList();
+        FilterAllButton.BackgroundColor = modeFilter == null ? DataStore.red : Colors.Transparent;
+        Filter1v1Button.BackgroundColor = modeFilter == Mode.OneVsOne ? DataStore.red : Colors.Transparent;
+        Filter2v2Button.BackgroundColor = modeFilter == Mode.TwoVsTwo ? DataStore.red : Colors.Transparent;
+        // Four players only make sense in 2v2; elsewhere the extra two pickers are hidden and ignored.
+        bool four = modeFilter == Mode.TwoVsTwo;
+        FilterPlayer3.IsVisible = FilterPlayer4.IsVisible = four;
+        // Everyone picked must be in the match (any side), the empty slots can be anyone: 1,2,_,4 finds all games with 1, 2 and 4.
+        var wanted = new[] { FilterPlayer1, FilterPlayer2, FilterPlayer3, FilterPlayer4 }.Where(p => four || p == FilterPlayer1 || p == FilterPlayer2)
+            .Select(p => (p.SelectedItem as Player)?.id).Where(id => !string.IsNullOrEmpty(id)).Distinct().ToList();
 
         var displayList = new List<MatchDisplay>();
 
