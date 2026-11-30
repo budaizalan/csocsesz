@@ -95,11 +95,17 @@
                     <Border.StrokeShape><RoundRectangle CornerRadius="10"/></Border.StrokeShape>
                 </Border>
 
-                <!-- Leaderboard: tap a column title to sort; scrolls sideways -->
-                <Border x:Name="BoardSection" IsVisible="False" StrokeThickness="0" BackgroundColor="{StaticResource DarkGray}" Padding="10">
-                    <ScrollView Orientation="Horizontal">
-                        <VerticalStackLayout x:Name="BoardTable" Spacing="6"/>
-                    </ScrollView>
+                <!-- Leaderboard: pick the property to rank by -->
+                <Border x:Name="BoardSection" IsVisible="False" StrokeThickness="0" BackgroundColor="{StaticResource DarkGray}" Padding="12">
+                    <VerticalStackLayout Spacing="10">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                            <Label Text="Rank by" Style="{StaticResource BiggerNormal}" VerticalOptions="Center" Grid.Column="0"/>
+                            <Picker x:Name="BoardSortPicker" Title="Property" TextColor="White" TitleColor="White"
+                                    HorizontalTextAlignment="End" SelectedIndexChanged="OnBoardSortChanged"
+                                    VerticalOptions="Center" Grid.Column="1"/>
+                        </Grid>
+                        <VerticalStackLayout x:Name="BoardTable" Spacing="8"/>
+                    </VerticalStackLayout>
                     <Border.StrokeShape><RoundRectangle CornerRadius="10"/></Border.StrokeShape>
                 </Border>
             </VerticalStackLayout>

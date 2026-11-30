@@ -8,7 +8,6 @@ public partial class StatsPage : ContentPage
     private Mode mode = AppSettings.mode;
     private bool board = false;                 // leaderboard instead of one player/team
     private string sortKey = "Win %";
-    private bool sortDesc = true;
     // Placeholders in the pickers; a real player always has a non-empty id.
     private static readonly Player Anyone = new() { id = "", name = "Anyone" };
     private static readonly Player NoMate = new() { id = "", name = "—" };
@@ -133,61 +132,77 @@ public partial class StatsPage : ContentPage
         PunishmentCompleteButton.Text = "COMPLETE";
     }
 
-    // Every player of the current mode, sortable by any column.
+    private record BoardColumn(string Title, Func<Stats, double> Value, Func<Stats, string> Text);
+    private const string ToDo = "Punishment to do";
+    private static readonly BoardColumn[] BoardColumns =
+    {
+        new("Win %", WinPct, s => $"{Math.Round(WinPct(s), 1)}%"),
+        new("Won", s => s.totalMatchWon, s => $"{s.totalMatchWon}"),
+        new("Lost", s => s.totalMatchLost, s => $"{s.totalMatchLost}"),
+        new("Played", s => s.totalMatchWon + s.totalMatchLost, s => $"{s.totalMatchWon + s.totalMatchLost}"),
+        new("Win streak", s => s.streak, s => $"{s.streak}"),
+        new("Goals scored", s => s.totalGoalsScored, s => $"{s.totalGoalsScored}"),
+        new("Goals conceded", s => s.totalGoalsConceded, s => $"{s.totalGoalsConceded}"),
+        new("Goal ratio", Ratio, s => $"{Math.Round(Ratio(s), 2)}"),
+        new(ToDo, s => s.totalPunishmentAssigned - s.totalPunishmentCompleted, s => $"{s.totalPunishmentAssigned - s.totalPunishmentCompleted}"),
+    };
+    private bool buildingBoard;
+    private void OnBoardSortChanged(object sender, EventArgs e)
+    {
+        if (buildingBoard || BoardSortPicker.SelectedItem is not string title) return;
+        sortKey = title;
+        BuildBoard();
+    }
+
+    // Every player of the current mode, ranked by the chosen property (highest first, equal values share a rank).
     private void BuildBoard()
     {
-        var columns = new (string title, double width, Func<Player, Stats, IComparable> value, Func<Player, Stats, string> text)[]
-        {
-            ("Player", 110, (p, s) => p.name.ToLower(), (p, s) => p.name),
-            ("Played", 60, (p, s) => s.totalMatchWon + s.totalMatchLost, (p, s) => $"{s.totalMatchWon + s.totalMatchLost}"),
-            ("Won", 50, (p, s) => s.totalMatchWon, (p, s) => $"{s.totalMatchWon}"),
-            ("Lost", 50, (p, s) => s.totalMatchLost, (p, s) => $"{s.totalMatchLost}"),
-            ("Win %", 60, (p, s) => WinPct(s), (p, s) => $"{Math.Round(WinPct(s), 1)}"),
-            ("Streak", 60, (p, s) => s.streak, (p, s) => $"{s.streak}"),
-            ("Scored", 60, (p, s) => s.totalGoalsScored, (p, s) => $"{s.totalGoalsScored}"),
-            ("Conc.", 55, (p, s) => s.totalGoalsConceded, (p, s) => $"{s.totalGoalsConceded}"),
-            ("S/C", 50, (p, s) => Ratio(s), (p, s) => $"{Math.Round(Ratio(s), 1)}"),
-            ("To do", 55, (p, s) => s.totalPunishmentAssigned - s.totalPunishmentCompleted, (p, s) => $"{s.totalPunishmentAssigned - s.totalPunishmentCompleted}"),
-        };
         // Punishments are 1v1 only.
-        if (mode == Mode.TwoVsTwo) columns = columns[..^1];
-        if (!columns.Any(c => c.title == sortKey)) sortKey = "Win %";
+        var columns = BoardColumns.Where(c => mode == Mode.OneVsOne || c.Title != ToDo).ToList();
+        var titles = columns.Select(c => c.Title).ToList();
+        buildingBoard = true;
+        if (!titles.SequenceEqual((BoardSortPicker.ItemsSource as List<string>) ?? new())) BoardSortPicker.ItemsSource = titles;
+        if (!titles.Contains(sortKey)) sortKey = titles[0];
+        BoardSortPicker.SelectedItem = sortKey;
+        buildingBoard = false;
+
+        var column = columns.First(c => c.Title == sortKey);
+        var ranked = DataStore.Players.Select(p => (p, s: p.StatsFor(mode)))
+            .OrderByDescending(r => r.s.totalMatchWon + r.s.totalMatchLost > 0) // players without matches go last, unranked
+            .ThenByDescending(r => column.Value(r.s)).ThenBy(r => r.p.name).ToList();
 
         BoardTable.Children.Clear();
-        var header = new HorizontalStackLayout { Spacing = 4 };
-        foreach (var c in columns)
+        int rank = 0;
+        double? previous = null;
+        for (int i = 0; i < ranked.Count; i++)
         {
-            var title = c.title;
-            var button = new Button
-            {
-                Text = title + (title == sortKey ? (sortDesc ? " ▼" : " ▲") : ""),
-                WidthRequest = c.width, HeightRequest = 40, Padding = 0, FontSize = 11,
-                BackgroundColor = title == sortKey ? DataStore.red : DataStore.gray, TextColor = Colors.White,
-            };
-            button.Clicked += (_, _) =>
-            {
-                sortDesc = title == sortKey ? !sortDesc : title != "Player"; // names start A-Z, numbers high first
-                sortKey = title;
-                BuildBoard();
-            };
-            header.Children.Add(button);
-        }
-        BoardTable.Children.Add(header);
+            var (p, s) = ranked[i];
+            double value = column.Value(s);
+            bool played = s.totalMatchWon + s.totalMatchLost > 0;
+            if (previous != value) rank = i + 1;
+            previous = value;
 
-        var sortColumn = columns.First(c => c.title == sortKey);
-        var rows = DataStore.Players.Select(p => (p, s: p.StatsFor(mode))).ToList();
-        var sorted = sortDesc ? rows.OrderByDescending(r => sortColumn.value(r.p, r.s)) : rows.OrderBy(r => sortColumn.value(r.p, r.s));
-        foreach (var (p, s) in sorted)
-        {
-            var row = new HorizontalStackLayout { Spacing = 4 };
-            foreach (var c in columns)
-                row.Children.Add(new Label
-                {
-                    Text = c.text(p, s), WidthRequest = c.width, FontSize = 14, TextColor = Colors.White,
-                    HorizontalTextAlignment = c.title == "Player" ? TextAlignment.Start : TextAlignment.Center,
-                    LineBreakMode = LineBreakMode.TailTruncation,
-                });
-            BoardTable.Children.Add(row);
+            // Nobody who has not played gets a rank or a medal.
+            string medal = !played ? "–" : rank switch { 1 => "🥇", 2 => "🥈", 3 => "🥉", _ => $"{rank}." };
+            var row = new Grid
+            {
+                ColumnDefinitions = { new(44), new(52), new(GridLength.Star), new(GridLength.Auto) },
+                ColumnSpacing = 10, Padding = new Thickness(10, 8),
+            };
+            row.Add(new Label { Text = medal, FontSize = played && rank <= 3 ? 28 : 20, TextColor = Colors.White, FontFamily = "CenturyGothicBold",
+                                HorizontalTextAlignment = TextAlignment.Center, VerticalTextAlignment = TextAlignment.Center }, 0);
+            row.Add(new Image { Source = p.normalImagePath, HeightRequest = 48, WidthRequest = 48, Aspect = Aspect.AspectFit }, 1);
+            var names = new VerticalStackLayout { VerticalOptions = LayoutOptions.Center };
+            names.Add(new Label { Text = p.name, FontSize = 18, TextColor = Colors.White, FontFamily = "CenturyGothicBold", LineBreakMode = LineBreakMode.TailTruncation });
+            names.Add(new Label { Text = $"{s.totalMatchWon}W · {s.totalMatchLost}L · {Math.Round(WinPct(s), 1)}%", FontSize = 12, TextColor = Colors.LightGray });
+            row.Add(names, 2);
+            row.Add(new Label { Text = column.Text(s), FontSize = 24, TextColor = Colors.White, FontFamily = "CenturyGothicBold", VerticalTextAlignment = TextAlignment.Center }, 3);
+            BoardTable.Children.Add(new Border
+            {
+                Content = row, StrokeThickness = 0,
+                BackgroundColor = played && rank == 1 ? Color.FromArgb("#4A3F1A") : Color.FromArgb("#3A3A3A"),
+                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 10 },
+            });
         }
     }
     private static double WinPct(Stats s)
