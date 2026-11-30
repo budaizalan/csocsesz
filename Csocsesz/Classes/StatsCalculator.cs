@@ -39,18 +39,21 @@ public static class StatsCalculator
         }
     }
 
-    // 2v2 stats of a fixed pair, in either order. No punishments here: they exist in 1v1 only.
-    public static Stats TeamStats(IEnumerable<Match> matches, string a, string b)
+    // Stats of a fixed team (1 or 2 players, any order) in one mode, optionally only against one given opposing team.
+    // No punishments here: they are only tracked per player.
+    public static Stats TeamStats(IEnumerable<Match> matches, Mode mode, IEnumerable<string> team, IEnumerable<string>? opponent = null)
     {
         var s = new Stats();
-        bool IsTeam(string? x, string? y) => (x == a && y == b) || (x == b && y == a);
-        foreach (var m in matches.Where(m => m.mode == Mode.TwoVsTwo).OrderBy(m => m.startTime))
+        var t = team.ToHashSet();
+        var o = opponent?.ToHashSet();
+        bool Is(HashSet<string> set, string? a, string? b) => set.SetEquals(new[] { a, b }.Where(x => x != null)!);
+        foreach (var m in matches.Where(m => m.mode == mode).OrderBy(m => m.startTime))
         {
-            if (IsTeam(m.winnerId, m.winnerId2))
+            if (Is(t, m.winnerId, m.winnerId2) && (o == null || Is(o, m.loserId, m.loserId2)))
             {
                 s.totalMatchWon++; s.totalGoalsScored += m.winnerGoals; s.totalGoalsConceded += m.loserGoals; s.streak++;
             }
-            else if (IsTeam(m.loserId, m.loserId2))
+            else if (Is(t, m.loserId, m.loserId2) && (o == null || Is(o, m.winnerId, m.winnerId2)))
             {
                 s.totalMatchLost++; s.totalGoalsScored += m.loserGoals; s.totalGoalsConceded += m.winnerGoals; s.streak = 0;
             }

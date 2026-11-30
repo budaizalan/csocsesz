@@ -18,12 +18,14 @@ namespace Csocsesz.ContentPages
             try
             {
                 await DataService.Loading;
-                foreach (var picker in new[] { RedPicker, Red2Picker, BluePicker, Blue2Picker })
-                    picker.ItemsSource = DataStore.Players;
+                RedPicker.ItemsSource = BluePicker.ItemsSource = DataStore.Players;
+                // Teammate pickers can stay on "—" to play 2v1 (or 1v1 inside the 2v2 mode).
+                var withNone = new[] { None }.Concat(DataStore.Players).ToList();
+                Red2Picker.ItemsSource = Blue2Picker.ItemsSource = withNone;
                 RedPicker.SelectedItem = AppSettings.playerRed;
                 BluePicker.SelectedItem = AppSettings.playerBlue;
-                Red2Picker.SelectedItem = AppSettings.playerRed2;
-                Blue2Picker.SelectedItem = AppSettings.playerBlue2;
+                Red2Picker.SelectedItem = (object?)AppSettings.playerRed2 ?? None;
+                Blue2Picker.SelectedItem = (object?)AppSettings.playerBlue2 ?? None;
                 ShowMode();
                 Navbar.setButtonColor();
             }
@@ -32,6 +34,7 @@ namespace Csocsesz.ContentPages
                 await DisplayAlertAsync("Error", ex.Message, "OK");
             }
         }
+        private static readonly Player None = new() { id = "", name = "—" };
         private void ShowMode()
         {
             bool two = AppSettings.mode == Mode.TwoVsTwo;
@@ -59,12 +62,15 @@ namespace Csocsesz.ContentPages
             var blue = BluePicker.SelectedItem as Player;
             var red2 = Red2Picker.SelectedItem as Player;
             var blue2 = Blue2Picker.SelectedItem as Player;
+            if (red2 == None) red2 = null;
+            if (blue2 == None) blue2 = null;
             bool two = AppSettings.mode == Mode.TwoVsTwo;
 
-            var chosen = two ? new[] { red, red2, blue, blue2 } : new[] { red, blue };
-            if (chosen.Any(p => p == null) || chosen.Distinct().Count() != chosen.Length)
+            // In 2v2 the mates are optional (2v1 is fine); whoever is picked must be a different player.
+            var chosen = (two ? new[] { red, red2, blue, blue2 } : new[] { red, blue }).Where(p => p != null).ToList();
+            if (red == null || blue == null || chosen.Distinct().Count() != chosen.Count)
             {
-                await DisplayAlertAsync("Teams", two ? "Pick 4 different players." : "Pick 2 different players.", "OK");
+                await DisplayAlertAsync("Teams", "Pick a player for both sides, all different.", "OK");
                 return;
             }
             AppSettings.playerRed = red!;
