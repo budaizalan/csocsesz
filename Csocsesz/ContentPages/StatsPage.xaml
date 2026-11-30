@@ -11,7 +11,7 @@
             VerticalOptions="Center"
             HorizontalTextAlignment="Center"
             Grid.Row="0"/>
-        <ScrollView Grid.Row="1">
+        <ScrollView Grid.Row="1" Margin="0,0,0,20">
             <VerticalStackLayout Spacing="14" Padding="10,0">
                 <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10">
                     <Button x:Name="Mode1v1Button" Text="1 v 1" Style="{StaticResource RegularButtonStyle}"

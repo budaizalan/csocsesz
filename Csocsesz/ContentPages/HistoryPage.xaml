@@ -5,7 +5,7 @@
              xmlns:matchdisplay="clr-namespace:Csocsesz.ContentPages"
              x:Class="Csocsesz.ContentPages.HistoryPage"
              BackgroundColor="Black">
-    <Grid RowDefinitions="120, *, 120" ColumnDefinitions="*" Margin="10">
+    <Grid RowDefinitions="90, Auto, *, 120" ColumnDefinitions="*" Margin="10">
         <Label
             Text="HISTORY"
             Style="{StaticResource Title}"
@@ -13,11 +13,33 @@
             HorizontalTextAlignment="Center"
             Grid.Row="0"
             />
+        <VerticalStackLayout Grid.Row="1" Spacing="8" Margin="0,0,0,0">
+            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+                <Button x:Name="FilterAllButton" Text="ALL" Style="{StaticResource RegularButtonStyle}" HeightRequest="44" FontSize="16"
+                        Clicked="ModeFilterClicked" Grid.Column="0"/>
+                <Button x:Name="Filter1v1Button" Text="1 v 1" Style="{StaticResource RegularButtonStyle}" HeightRequest="44" FontSize="16"
+                        Clicked="ModeFilterClicked" Grid.Column="1"/>
+                <Button x:Name="Filter2v2Button" Text="2 v 2" Style="{StaticResource RegularButtonStyle}" HeightRequest="44" FontSize="16"
+                        Clicked="ModeFilterClicked" Grid.Column="2"/>
+            </Grid>
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                <Border StrokeThickness="0" BackgroundColor="{StaticResource DarkGray}" Padding="10,0" Grid.Column="0">
+                    <Picker x:Name="FilterPlayer1" Title="Anyone" ItemDisplayBinding="{Binding name}" TextColor="White" TitleColor="White"
+                            HorizontalTextAlignment="Center" SelectedIndexChanged="OnFilterChanged"/>
+                    <Border.StrokeShape><RoundRectangle CornerRadius="10"/></Border.StrokeShape>
+                </Border>
+                <Border StrokeThickness="0" BackgroundColor="{StaticResource DarkGray}" Padding="10,0" Grid.Column="1">
+                    <Picker x:Name="FilterPlayer2" Title="Anyone" ItemDisplayBinding="{Binding name}" TextColor="White" TitleColor="White"
+                            HorizontalTextAlignment="Center" SelectedIndexChanged="OnFilterChanged"/>
+                    <Border.StrokeShape><RoundRectangle CornerRadius="10"/></Border.StrokeShape>
+                </Border>
+            </Grid>
+        </VerticalStackLayout>
         <Border
             StrokeThickness="0"
             BackgroundColor="{StaticResource DarkGray}"
             Margin="0,20" Padding="20"
-            Grid.Row="1">
+            Grid.Row="2">
             <CollectionView
                 x:Name="MatchesCollectionView"
                 IsGrouped="True">
@@ -125,6 +147,6 @@
                 <RoundRectangle CornerRadius="20"/>
             </Border.StrokeShape>
         </Border>
-        <nav:NavBar x:Name="Navbar" Grid.Row="2"/>
+        <nav:NavBar x:Name="Navbar" Grid.Row="3"/>
     </Grid>
 </ContentPage>

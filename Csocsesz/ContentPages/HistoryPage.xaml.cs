@@ -61,12 +61,49 @@ public partial class HistoryPage : ContentPage
             await DisplayAlertAsync("Error", ex.Message, "OK");
         }
     }
+    // Filters: mode (null = all) and up to two players that must both appear in the match (any side).
+    private Mode? modeFilter = null;
+    private bool settingUp;
+    private static readonly Player Anyone = new() { id = "", name = "Anyone" };
     private async Task Start()
-	{
+    {
+        var items = new[] { Anyone }.Concat(DataStore.Players).ToList();
+        settingUp = true;
+        foreach (var picker in new[] { FilterPlayer1, FilterPlayer2 })
+        {
+            string? keep = (picker.SelectedItem as Player)?.id;
+            picker.ItemsSource = items;
+            picker.SelectedItem = items.FirstOrDefault(p => p.id == keep) ?? Anyone;
+        }
+        settingUp = false;
+        Refresh();
+
+        Navbar.setButtonColor();
+    }
+    private void ModeFilterClicked(object sender, EventArgs e)
+    {
+        modeFilter = sender == Filter1v1Button ? Mode.OneVsOne : sender == Filter2v2Button ? Mode.TwoVsTwo : null;
+        Refresh();
+    }
+    private void OnFilterChanged(object sender, EventArgs e)
+    {
+        if (!settingUp) Refresh();
+    }
+    private void Refresh()
+    {
+        FilterAllButton.BackgroundColor = modeFilter == null ? DataStore.red : DataStore.gray;
+        Filter1v1Button.BackgroundColor = modeFilter == Mode.OneVsOne ? DataStore.red : DataStore.gray;
+        Filter2v2Button.BackgroundColor = modeFilter == Mode.TwoVsTwo ? DataStore.red : DataStore.gray;
+        var wanted = new[] { FilterPlayer1, FilterPlayer2 }
+            .Select(p => (p.SelectedItem as Player)?.id).Where(id => !string.IsNullOrEmpty(id)).ToList();
+
         var displayList = new List<MatchDisplay>();
 
         foreach (var match in DataStore.Matches)
         {
+            if (modeFilter != null && match.mode != modeFilter) continue;
+            var inMatch = new[] { match.winnerId, match.winnerId2, match.loserId, match.loserId2 };
+            if (!wanted.All(id => inMatch.Contains(id))) continue;
             var winner = DataStore.Players.FirstOrDefault(p => p.id == match.winnerId);
             var loser = DataStore.Players.FirstOrDefault(p => p.id == match.loserId);
 
@@ -78,12 +115,10 @@ public partial class HistoryPage : ContentPage
         var grouped = displayList
             .GroupBy(m => m.Match.startTime.ToString("yyyy. MM. dd."))
             .Select(g => new MatchGroup(g.Key, g.OrderByDescending(x => x.Match.startTime).ToList()))
-            .OrderByDescending(g => g.Date) // Legfrissebb nap legyen legfel�l
+            .OrderByDescending(g => g.Date) // newest day first
             .ToList();
 
         MatchesCollectionView.ItemsSource = grouped;
-
-        Navbar.setButtonColor();
     }
     private async void OnMatchTapped(object sender, EventArgs e)
     {
